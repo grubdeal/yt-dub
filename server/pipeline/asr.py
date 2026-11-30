@@ -25,10 +25,19 @@ def pcm16_to_float32(pcm_bytes: bytes) -> np.ndarray:
     return audio / 32768.0
 
 
-def transcribe(pcm_bytes: bytes, sample_rate: int = 16000):
-    """Returns (text, detected_language) for one utterance of 16kHz mono PCM16."""
+def transcribe(pcm_bytes: bytes, sample_rate: int = 16000, language: str = None):
+    """Returns (text, language, language_probability) for one utterance of
+    16kHz mono PCM16.
+
+    Pass `language=None` to let Whisper auto-detect (returns its confidence
+    in language_probability). Pass an explicit language code to skip
+    detection entirely and force decoding in that language — faster, and
+    avoids a short/ambiguous utterance flipping the detected language.
+    """
     audio = pcm16_to_float32(pcm_bytes)
     model = _get_model()
-    segments, info = model.transcribe(audio, beam_size=1, vad_filter=False)
+    segments, info = model.transcribe(audio, beam_size=1, vad_filter=False, language=language)
     text = " ".join(seg.text.strip() for seg in segments).strip()
-    return text, info.language
+    lang = language if language is not None else info.language
+    prob = 1.0 if language is not None else info.language_probability
+    return text, lang, prob

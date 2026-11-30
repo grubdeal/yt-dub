@@ -27,6 +27,7 @@ from pipeline.vad import UtteranceChunker
 from pipeline.tts import SpeakerReference, synthesize
 from pipeline.asr import transcribe
 from pipeline.translate import translate
+from pipeline.lang_lock import LanguageLock
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("yt-dub")
@@ -67,6 +68,7 @@ async def dub(ws: WebSocket):
 
     chunker = UtteranceChunker(sample_rate=sample_rate)
     speaker_ref = SpeakerReference(sample_rate=sample_rate)
+    lang_lock = LanguageLock()
     await ws.send_text(json.dumps({"type": "status", "message": "listening, building voice reference..."}))
 
     try:
@@ -89,7 +91,7 @@ async def dub(ws: WebSocket):
 
             utterances = chunker.add_pcm(pcm)
             for utt in utterances:
-                await handle_utterance(ws, utt, sample_rate, target_lang, speaker_ref.path)
+                await handle_utterance(ws, utt, sample_rate, target_lang, speaker_ref.path, lang_lock)
 
     except WebSocketDisconnect:
         pass
@@ -97,11 +99,28 @@ async def dub(ws: WebSocket):
         speaker_ref.cleanup()
 
 
-async def handle_utterance(ws: WebSocket, pcm: bytes, sample_rate: int, target_lang: str, speaker_wav: str):
+async def handle_utterance(
+    ws: WebSocket,
+    pcm: bytes,
+    sample_rate: int,
+    target_lang: str,
+    speaker_wav: str,
+    lang_lock: LanguageLock,
+):
     try:
-        text, src_lang = await run_blocking(transcribe, pcm, sample_rate)
+        was_unlocked = lang_lock.locked is None
+        text, src_lang, prob = await run_blocking(transcribe, pcm, sample_rate, lang_lock.locked)
         if not text:
             return
+
+        if was_unlocked:
+            now_locked = lang_lock.observe(src_lang, prob)
+            if now_locked:
+                await ws.send_text(json.dumps({
+                    "type": "status",
+                    "message": f"source language locked to '{now_locked}'",
+                }))
+
         translated = await run_blocking(translate, text, src_lang, target_lang)
         wav_bytes = await run_blocking(synthesize, translated, speaker_wav, target_lang)
         await ws.send_bytes(wav_bytes)
