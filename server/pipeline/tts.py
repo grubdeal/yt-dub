@@ -20,7 +20,10 @@ def _get_model():
     if _model is None:
         from TTS.api import TTS
 
+        from .device import get_torch_device
+
         _model = TTS("tts_models/multilingual/multi-dataset/xtts_v2")
+        _model.to(get_torch_device())  # cuda / mps (Apple Silicon) / cpu
     return _model
 
 

@@ -62,8 +62,20 @@ clean sample of the real voice before it can clone it.
 
 ### Server
 
-Requires Python 3.10+ and, realistically, an NVIDIA GPU with CUDA for
-usable latency (CPU will work but will likely fall behind live playback).
+Requires Python 3.10+. The extension works identically on Linux, macOS and
+Windows (it's just a Chrome extension); the server runs everywhere Python
+and PyTorch do, but hardware acceleration differs by platform:
+
+| Platform | ASR (faster-whisper) | TTS (voice cloning) |
+|---|---|---|
+| Linux / Windows + NVIDIA GPU | CUDA — fast | CUDA — fast |
+| Apple Silicon (M1/M2/M3...) | **CPU only** — ctranslate2 (faster-whisper's backend) has no Metal/MPS support | MPS (Metal) — reasonably fast |
+| Intel Mac, or no GPU at all | CPU | CPU |
+
+Device selection is automatic (`pipeline/device.py`) — nothing to
+configure. On CPU-only setups, or Apple Silicon's CPU-bound ASR step,
+expect the pipeline to fall further behind live playback than on a CUDA
+GPU; it'll still work, just with more lag per sentence.
 
 ```bash
 cd server

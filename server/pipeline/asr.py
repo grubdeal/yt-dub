@@ -13,10 +13,15 @@ def _get_model():
     if _model is None:
         from faster_whisper import WhisperModel
 
+        from .device import get_whisper_device, get_whisper_compute_type
+
+        device = get_whisper_device()
+        compute_type = get_whisper_compute_type(device)
         # "small" is a reasonable latency/quality tradeoff for near-real-time
         # use; switch to "medium"/"large-v3" for better accuracy if you have
-        # the GPU headroom and can tolerate more lag.
-        _model = WhisperModel("small", device="auto", compute_type="auto")
+        # the GPU headroom and can tolerate more lag. Note: on Apple
+        # Silicon this always runs on CPU (ctranslate2 has no MPS support).
+        _model = WhisperModel("small", device=device, compute_type=compute_type)
     return _model
 
 
