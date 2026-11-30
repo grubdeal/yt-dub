@@ -187,15 +187,40 @@ window.
 
 ---
 
-### Load the browser extension (same steps on every OS)
+### Load the browser extension
 
-1. Open Chrome and go to `chrome://extensions`.
-2. Turn on **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `yt-dub/extension` folder from
-   your clone.
-4. Open a YouTube video in another tab.
-5. Click the yt-dub icon in Chrome's toolbar.
-6. Pick a **target language**, type the exact confirmation phrase shown
+Run the helper script for your OS from inside the `extension/` folder —
+it opens `chrome://extensions` for you and copies the folder path to your
+clipboard:
+
+```bash
+# macOS / Linux
+cd extension
+./install.sh
+```
+
+```powershell
+# Windows (PowerShell)
+cd extension
+.\install.ps1
+```
+
+> The script stops exactly where Chrome requires a real click from you —
+> enabling Developer mode and choosing "Load unpacked" can't be (and
+> shouldn't be) automated by any script; that's Chrome's own security
+> boundary, not a limitation of this tool.
+
+Then, by hand:
+
+1. In the `chrome://extensions` tab that just opened, turn on
+   **Developer mode** (top-right toggle).
+2. Click **Load unpacked**, and paste in the folder path (already on
+   your clipboard if the script managed to copy it).
+3. Open a YouTube video in another tab.
+4. Open the popup either by clicking the yt-dub icon in Chrome's
+   toolbar, or with the keyboard shortcut **Ctrl+Shift+Y**
+   (**Cmd+Shift+Y** on macOS) — changeable at `chrome://extensions/shortcuts`.
+5. Pick a **target language**, type the exact confirmation phrase shown
    in the popup, then click **Start dubbing**.
 
 Make sure the server from the steps above is still running in its
