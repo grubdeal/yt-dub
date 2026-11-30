@@ -58,56 +58,149 @@ The **first several seconds** of detected speech are kept aside as the
 voice-cloning reference and are not dubbed themselves — the tool needs a
 clean sample of the real voice before it can clone it.
 
-## Setup
+## Installation
 
-### Server
+### What you need first
 
-Requires Python 3.10+. The extension works identically on Linux, macOS and
-Windows (it's just a Chrome extension); the server runs everywhere Python
-and PyTorch do, but hardware acceleration differs by platform:
+| Component | Version | Why |
+|---|---|---|
+| Git | any recent version | to clone this repository |
+| Python | **3.10 or newer** | the server is written in it |
+| Google Chrome (or any Chromium browser) | recent | runs the extension |
+| NVIDIA GPU + CUDA (Linux/Windows) or Apple Silicon Mac | optional, strongly recommended | see the performance table below |
+
+Hardware acceleration differs by platform — the extension itself is
+identical everywhere, only the server's speed changes:
 
 | Platform | ASR (faster-whisper) | TTS (voice cloning) |
 |---|---|---|
 | Linux / Windows + NVIDIA GPU | CUDA — fast | CUDA — fast |
 | Apple Silicon (M1/M2/M3...) | **CPU only** — ctranslate2 (faster-whisper's backend) has no Metal/MPS support | MPS (Metal) — reasonably fast |
-| Intel Mac, or no GPU at all | CPU | CPU |
+| Intel Mac, or no GPU at all | CPU — slow | CPU — slow |
 
-Device selection is automatic (`pipeline/device.py`) — nothing to
-configure. On CPU-only setups, or Apple Silicon's CPU-bound ASR step,
-expect the pipeline to fall further behind live playback than on a CUDA
-GPU; it'll still work, just with more lag per sentence.
+Device selection is automatic (`server/pipeline/device.py`) — nothing to
+configure yourself.
 
-```bash
-cd server
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+---
 
-First run will download the XTTS-v2 and faster-whisper model weights
-(several GB total) — make sure you have network access and disk space.
+### Windows
 
-Install at least one argostranslate language pair before first use, e.g.
-from a Python shell:
+1. Install Git: **https://git-scm.com/downloads** (default options are fine).
+2. Install Python 3.10+: **https://www.python.org/downloads/** — on the
+   first installer screen, check **"Add python.exe to PATH"**.
+3. Open **PowerShell**: `Win + R` → type `powershell` → Enter.
+4. Clone the repository and go into the server folder:
+   ```powershell
+   git clone https://github.com/grubdeal/yt-dub.git
+   cd yt-dub\server
+   ```
+5. Create and activate a virtual environment:
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\activate
+   ```
+6. Install the dependencies:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+7. Install at least one translation language pair (source → target you
+   plan to use):
+   ```powershell
+   python -c "from pipeline.translate import ensure_language_pair; ensure_language_pair('en', 'ru')"
+   ```
+8. Start the server (first run also downloads the XTTS-v2 and
+   faster-whisper model weights — several GB, needs network + disk space):
+   ```powershell
+   uvicorn app:app --host 127.0.0.1 --port 8765
+   ```
 
-```python
-from pipeline.translate import ensure_language_pair
-ensure_language_pair("en", "ru")  # source -> target, repeat as needed
-```
+### macOS
 
-Run the server:
+1. Install Git — usually ships with the Xcode Command Line Tools:
+   ```bash
+   xcode-select --install
+   ```
+   or via [Homebrew](https://brew.sh/): `brew install git`
+2. Install Python 3.10+:
+   ```bash
+   brew install python3
+   ```
+   (or an installer from **https://www.python.org/downloads/macos/**)
+3. Open **Terminal** (Cmd + Space → "Terminal").
+4. Clone the repository and go into the server folder:
+   ```bash
+   git clone https://github.com/grubdeal/yt-dub.git
+   cd yt-dub/server
+   ```
+5. Create and activate a virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+6. Install the dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+7. Install at least one translation language pair:
+   ```bash
+   python3 -c "from pipeline.translate import ensure_language_pair; ensure_language_pair('en', 'ru')"
+   ```
+8. Start the server (first run also downloads the XTTS-v2 and
+   faster-whisper model weights — several GB, needs network + disk space):
+   ```bash
+   uvicorn app:app --host 127.0.0.1 --port 8765
+   ```
 
-```bash
-uvicorn app:app --host 127.0.0.1 --port 8765
-```
+### Linux
 
-### Browser extension
+1. Install Git and Python 3.10+ if you don't already have them:
+   - Debian/Ubuntu: `sudo apt update && sudo apt install git python3 python3-venv python3-pip`
+   - Fedora: `sudo dnf install git python3 python3-pip`
+   - Arch: `sudo pacman -S git python python-pip`
+2. Clone the repository and go into the server folder:
+   ```bash
+   git clone https://github.com/grubdeal/yt-dub.git
+   cd yt-dub/server
+   ```
+3. Create and activate a virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+4. Install the dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. Install at least one translation language pair:
+   ```bash
+   python3 -c "from pipeline.translate import ensure_language_pair; ensure_language_pair('en', 'ru')"
+   ```
+6. Start the server (first run also downloads the XTTS-v2 and
+   faster-whisper model weights — several GB, needs network + disk space):
+   ```bash
+   uvicorn app:app --host 127.0.0.1 --port 8765
+   ```
 
-1. Go to `chrome://extensions`, enable **Developer mode**.
-2. **Load unpacked** → select the `extension/` folder.
-3. Open a YouTube video, click the extension icon.
-4. Pick a target language, type the exact confirmation phrase shown in the
-   popup, and click **Start dubbing**.
+Leave this terminal window open and running — the server needs to stay
+up for the extension to talk to it. To stop it later, `Ctrl+C` in that
+window.
+
+---
+
+### Load the browser extension (same steps on every OS)
+
+1. Open Chrome and go to `chrome://extensions`.
+2. Turn on **Developer mode** (top-right toggle).
+3. Click **Load unpacked** and select the `yt-dub/extension` folder from
+   your clone.
+4. Open a YouTube video in another tab.
+5. Click the yt-dub icon in Chrome's toolbar.
+6. Pick a **target language**, type the exact confirmation phrase shown
+   in the popup, then click **Start dubbing**.
+
+Make sure the server from the steps above is still running in its
+terminal — the extension connects to it at `ws://localhost:8765/dub` by
+default (editable in the popup if you changed the port).
 
 ## Limitations / honesty section
 
