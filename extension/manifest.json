@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "yt-dub (voice-cloned live dubbing)",
+  "version": "0.1.0",
+  "description": "Near-real-time dubbing of a YouTube tab into another language, using a cloned voice of the speaker. Requires you to confirm you have the right to clone that voice before it starts.",
+  "permissions": ["tabCapture", "offscreen", "storage", "tabs"],
+  "host_permissions": ["*://*.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

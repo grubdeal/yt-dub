@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: system-ui, sans-serif; width: 320px; padding: 12px; background: #111; color: #eee; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    label { display: block; font-size: 12px; margin: 10px 0 4px; color: #aaa; }
+    select, input[type=text] { width: 100%; box-sizing: border-box; padding: 6px; background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 4px; }
+    .warn { font-size: 11px; color: #ffb347; margin-top: 10px; line-height: 1.4; }
+    button { width: 100%; margin-top: 12px; padding: 8px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+    #startBtn { background: #2a7; color: #fff; }
+    #startBtn:disabled { background: #444; color: #888; cursor: not-allowed; }
+    #stopBtn { background: #a33; color: #fff; }
+    #status { font-size: 12px; margin-top: 10px; color: #8f8; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h1>yt-dub — voice-cloned dubbing</h1>
+
+  <label for="lang">Target language</label>
+  <select id="lang">
+    <option value="en">English</option>
+    <option value="ru">Russian</option>
+    <option value="es">Spanish</option>
+    <option value="de">German</option>
+    <option value="fr">French</option>
+  </select>
+
+  <label for="server">Local server address</label>
+  <input type="text" id="server" value="ws://localhost:8765/dub">
+
+  <p class="warn">
+    This clones the voice of the person speaking in this tab. Only use it on
+    your own content, or content where you have the speaker's explicit
+    permission to clone their voice. Type the confirmation below to enable
+    Start.
+  </p>
+
+  <label for="consent">Type exactly: I OWN THIS VOICE OR HAVE PERMISSION</label>
+  <input type="text" id="consent" placeholder="I OWN THIS VOICE OR HAVE PERMISSION">
+
+  <button id="startBtn" disabled>Start dubbing</button>
+  <button id="stopBtn" style="display:none">Stop</button>
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
